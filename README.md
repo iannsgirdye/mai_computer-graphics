@@ -7,7 +7,7 @@ You need C++ compiler, Vulkan SDK and CMake installed before you can build this 
 This project uses C++20 standard and thus requires either of those compilers:
 - GCC 10.X
 - Clang 10
-- Microsoft Visual Studio 2019
+- Microsoft Visual Studio 2026 for the included MSVC presets
 
 This is officially tested on *Windows* and *GNU/Linux platforms*, no *macOS* support yet.
 If you have a working macOS solution of this code, consider submitting a PR so others
@@ -21,11 +21,12 @@ This repository does not contain any submodules, it utilizes CMake's `FetchConte
 
 <ins>**2. Configuring the project**</ins>
 
-Run either one of the CMake lines to download dependencies and configure the project:
+Use Developer PowerShell for Visual Studio on Windows or a shell on GNU/Linux.
+Run these commands from the repository root.
 
 ```bash
 cmake --preset debug       # for GNU/Linux (GCC/Clang)
-cmake --preset msvc-debug  # for Windows (Visual Studio 2019)
+cmake --preset msvc-debug  # for Windows (Visual Studio 2026)
 cmake --preset mingw-debug # for Windows (MinGW)
 ```
 
@@ -43,8 +44,8 @@ Likewise for `release` that directory will be named `build-release`
 Run one those commands, depending on which preset you chose:
 
 ```bash
-cmake --build build-debug --parallel # for debug
-cmake --build build-release --parallel # for release
+cmake --build build-debug --config Debug --parallel
+cmake --build build-release --config Release --parallel
 ```
 
 ### Running
@@ -54,13 +55,7 @@ cmake --build build-release --parallel # for release
 For `msvc-{debug|release}` builds output subdirectory is set to `Debug` or `Release` respectively.
 For other configurations output subdirectory is set to `vulkan-starter-app`.
 
-**Make sure your working directory is set to the project root!**
-Project root is where this README file resides. Otherwise, the
-code responsible for loading shaders or other resources from files will fail,
-because relative paths are used.
-
 ### Compiling shaders
 
-`CMakeLists.txt` has a build recipe for compiling shader files
-along with an application. Look for a comment in this file to see
-how to compile your shaders.
+CMake uses `glslc` from the Vulkan SDK to compile the shaders and embeds the resulting SPIR-V
+in the executable. The working directory can be chosen independently of the shader files.

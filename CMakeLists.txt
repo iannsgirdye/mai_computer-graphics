@@ -107,32 +107,24 @@ target_sources(${PROJECT_NAME} PRIVATE
 	${lodepng_SOURCE_DIR}/lodepng.cpp
 )
 
-# Compile shaders
-find_program(GLSLC_FOUND glslc)
-if(GLSLC_FOUND)
-	set(_SHADER_BINARIES)
+# Embed the compiled SPIR-V so the executable can run from any working directory.
+find_program(LAB_GLSLC NAMES glslc HINTS "$ENV{VULKAN_SDK}/Bin" REQUIRED)
+set(SHADER_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/shaders")
+file(MAKE_DIRECTORY "${SHADER_INCLUDE_DIR}")
 
-	macro(compile_shader SHADER_FILE)
-		set(SHADER_SOURCE ${CMAKE_SOURCE_DIR}/shaders/${SHADER_FILE})
-		set(SHADER_BINARY ${SHADER_FILE}.spv)
-		set(SHADER_BINARY_PATH ${CMAKE_SOURCE_DIR}/shaders/${SHADER_BINARY})
+foreach(SHADER_FILE IN ITEMS lab1.vert lab1.frag)
+	set(SHADER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${SHADER_FILE}")
+	set(SHADER_INCLUDE "${SHADER_INCLUDE_DIR}/${SHADER_FILE}.inc")
+	add_custom_command(
+		OUTPUT "${SHADER_INCLUDE}"
+		COMMAND "${LAB_GLSLC}" --target-env=vulkan1.1 -mfmt=c "${SHADER_SOURCE}" -o "${SHADER_INCLUDE}"
+		DEPENDS "${SHADER_SOURCE}"
+		COMMENT "Compiling ${SHADER_FILE}"
+		VERBATIM
+	)
+	list(APPEND SHADER_INCLUDES "${SHADER_INCLUDE}")
+endforeach()
 
-		add_custom_command(
-			OUTPUT ${SHADER_BINARY_PATH}
-			COMMAND glslc ${SHADER_SOURCE} -o ${SHADER_BINARY_PATH}
-			DEPENDS ${SHADER_SOURCE}
-			COMMENT "Compiling ${SHADER_FILE} shader"
-		)
-
-		list(APPEND _SHADER_BINARIES ${SHADER_BINARY_PATH})
-	endmacro()
-
-	# To compile shader file, use compile_shader function with a file name
-	# of a shader inside shaders directory. See example below:
-
-	# compile_shader(example.vert)
-	# compile_shader(example.frag)
-
-	add_custom_target(shaders DEPENDS ${_SHADER_BINARIES})
-	add_dependencies(${PROJECT_NAME} shaders)
-endif()
+add_custom_target(shaders DEPENDS ${SHADER_INCLUDES})
+add_dependencies(${PROJECT_NAME} shaders)
+target_include_directories(${PROJECT_NAME} PRIVATE "${SHADER_INCLUDE_DIR}")
