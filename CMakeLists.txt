@@ -112,13 +112,13 @@ find_program(LAB_GLSLC NAMES glslc HINTS "$ENV{VULKAN_SDK}/Bin" REQUIRED)
 set(SHADER_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/shaders")
 file(MAKE_DIRECTORY "${SHADER_INCLUDE_DIR}")
 
-foreach(SHADER_FILE IN ITEMS lab1.vert lab1.frag)
+foreach(SHADER_FILE IN ITEMS lab2.vert lab2.frag)
 	set(SHADER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${SHADER_FILE}")
 	set(SHADER_INCLUDE "${SHADER_INCLUDE_DIR}/${SHADER_FILE}.inc")
 	add_custom_command(
 		OUTPUT "${SHADER_INCLUDE}"
 		COMMAND "${LAB_GLSLC}" --target-env=vulkan1.1 -mfmt=c "${SHADER_SOURCE}" -o "${SHADER_INCLUDE}"
-		DEPENDS "${SHADER_SOURCE}"
+		DEPENDS "${SHADER_SOURCE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lab2_uniforms.glsl"
 		COMMENT "Compiling ${SHADER_FILE}"
 		VERBATIM
 	)
