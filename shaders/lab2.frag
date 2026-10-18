@@ -46,17 +46,21 @@ void main() {
     vec3 view = scene.camera_position.w == 0.0
         ? safeNormalize(scene.camera_position.xyz - world_position)
         : scene.view_direction.xyz;
+
     vec3 albedo = model.albedo.rgb * mix(vec3(1.0), vertex_color, model.albedo.w);
 
     vec3 color = albedo * scene.ambient.rgb * scene.ambient.w;
+
     color += blinnPhong(normal, view, -scene.sun_direction.xyz, albedo)
              * scene.sun_color.rgb * scene.sun_color.w;
 
     for (uint i = 0; i < scene.light_counts.x; ++i) {
         PointLight point = points.lights[i];
         vec3 displacement = point.position.xyz - world_position;
+
         // Bound the singularity at the light position.
         float distance_squared = max(dot(displacement, displacement), 1e-4);
+
         color += blinnPhong(normal, view, safeNormalize(displacement), albedo)
                  * point.color.rgb * (point.color.w / distance_squared);
     }
@@ -66,10 +70,12 @@ void main() {
         vec3 displacement = spot.source.position.xyz - world_position;
         float distance_squared = max(dot(displacement, displacement), 1e-4);
         vec3 light = safeNormalize(displacement);
+
         float angle_cos = dot(-light, spot.direction.xyz);
         float cone_weight = spot.cone.x > spot.cone.y
             ? smoothstep(spot.cone.y, spot.cone.x, angle_cos)
             : step(spot.cone.y, angle_cos);
+
         color += blinnPhong(normal, view, light, albedo)
                  * spot.source.color.rgb * (spot.source.color.w * cone_weight / distance_squared);
     }

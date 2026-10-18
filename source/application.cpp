@@ -588,31 +588,40 @@ bool initialize() {
 		std::array<Vertex, 4 * faces.size()> vertices{};
 		std::array<uint16_t, index_count> indices{};
 		constexpr std::array<uint16_t, 6> quad_indices{0, 1, 2, 0, 2, 3};
+
 		for (std::size_t face_index = 0; face_index < faces.size(); ++face_index) {
 			const auto& face = faces[face_index];
 			const auto first_vertex = static_cast<uint16_t>(4 * face_index);
+
 			const glm::vec3 origin = corners[face[0]];
 			const glm::vec3 normal = glm::normalize(glm::cross(corners[face[1]] - origin,
 			                                                   corners[face[2]] - origin));
+
 			for (std::size_t corner = 0; corner < face.size(); ++corner) {
 				vertices[first_vertex + corner] = {corners[face[corner]], normal};
 			}
+
 			for (std::size_t i = 0; i < quad_indices.size(); ++i) {
 				indices[face_index * quad_indices.size() + i] =
 					static_cast<uint16_t>(first_vertex + quad_indices[i]);
 			}
 		}
+
 		createBuffer(vertex_buffer, sizeof(vertices), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
 		upload(vertex_buffer, vertices.data(), sizeof(vertices));
 		createBuffer(index_buffer, sizeof(indices), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
 		upload(index_buffer, indices.data(), sizeof(indices));
+
 		createBuffer(scene_buffer, sizeof(SceneUniform), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
 		createBuffer(model_buffer, sizeof(ModelUniform), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+
 		createBuffer(point_buffer, sizeof(GpuPointLight), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
 		createBuffer(spot_buffer, sizeof(GpuSpotLight), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+
 		VkPhysicalDeviceProperties properties{};
 		vkGetPhysicalDeviceProperties(context.physical_device, &properties);
 		max_storage_range = properties.limits.maxStorageBufferRange;
+
 		createSceneDescriptors();
 		createPipeline();
 		return true;
@@ -625,12 +634,15 @@ bool initialize() {
 
 void shutdown() {
 	vkQueueWaitIdle(context.graphics_queue);
+
 	vkDestroyPipeline(context.device, pipeline, nullptr);
 	vkDestroyPipelineLayout(context.device, pipeline_layout, nullptr);
+
 	vkDestroyDescriptorPool(context.device, descriptor_pool, nullptr);
 	for (const VkDescriptorSetLayout layout : descriptor_layouts) {
 		vkDestroyDescriptorSetLayout(context.device, layout, nullptr);
 	}
+
 	vmaDestroyBuffer(context.allocator, spot_buffer.handle, spot_buffer.allocation);
 	vmaDestroyBuffer(context.allocator, point_buffer.handle, point_buffer.allocation);
 	vmaDestroyBuffer(context.allocator, model_buffer.handle, model_buffer.allocation);
@@ -652,6 +664,7 @@ void update(double time) {
 
 	ImGui::SetNextWindowPos({viewport->WorkPos.x + 10.0f, viewport->WorkPos.y + 10.0f});
 	ImGui::SetNextWindowSize({width, std::max(32.0f, viewport->WorkSize.y - 20.0f)});
+
 	const ImGuiWindowFlags panel_flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
 	                                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
 	if (ImGui::Begin("Camera and Lighting", nullptr, panel_flags)) {
@@ -660,14 +673,17 @@ void update(double time) {
 				editCamera();
 				ImGui::EndTabItem();
 			}
+
 			if (ImGui::BeginTabItem("Material")) {
 				editMaterial();
 				ImGui::EndTabItem();
 			}
+
 			if (ImGui::BeginTabItem("Lights")) {
 				editLighting();
 				ImGui::EndTabItem();
 			}
+
 			if (ImGui::BeginTabItem("Object")) {
 				editObject();
 				ImGui::EndTabItem();
@@ -682,6 +698,7 @@ void render(const graphics::internal::FrameData& frame) {
 	const VkExtent2D extent = context.swapchain_extent;
 	const uint32_t left = static_cast<uint32_t>(static_cast<float>(extent.width) * scene_left_fraction);
 	const VkRect2D scissor{{static_cast<int32_t>(left), 0}, {extent.width - left, extent.height}};
+
 	const VkViewport viewport{
 		.x = static_cast<float>(left),
 		.width = static_cast<float>(scissor.extent.width),
@@ -692,11 +709,14 @@ void render(const graphics::internal::FrameData& frame) {
 	// prepare() already waited for the single in-flight frame fence.
 	const SceneUniform uniform = sceneUniform(viewport.width / viewport.height);
 	upload(scene_buffer, &uniform, sizeof(uniform));
+
 	const ModelUniform model = modelUniform();
 	upload(model_buffer, &model, sizeof(model));
+
 	gpu_points.resize(point_lights.size());
 	std::transform(point_lights.begin(), point_lights.end(), gpu_points.begin(), packPoint);
 	uploadLights(point_buffer, gpu_points, point_binding);
+
 	gpu_spots.resize(spot_lights.size());
 	std::transform(spot_lights.begin(), spot_lights.end(), gpu_spots.begin(), packSpot);
 	uploadLights(spot_buffer, gpu_spots, spot_binding);
@@ -711,6 +731,7 @@ void render(const graphics::internal::FrameData& frame) {
 	VkClearValue clear[2]{};
 	clear[0].color = {{0.012f, 0.018f, 0.031f, 1.0f}};
 	clear[1].depthStencil = {1.0f, 0};
+
 	const VkRenderPassBeginInfo render_pass{
 		.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
 		.renderPass = context.render_pass,
@@ -724,11 +745,14 @@ void render(const graphics::internal::FrameData& frame) {
 	vkCmdBindPipeline(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
 	vkCmdSetViewport(command, 0, 1, &viewport);
 	vkCmdSetScissor(command, 0, 1, &scissor);
+
 	const VkDeviceSize offset = 0;
 	vkCmdBindVertexBuffers(command, 0, 1, &vertex_buffer.handle, &offset);
 	vkCmdBindIndexBuffer(command, index_buffer.handle, 0, VK_INDEX_TYPE_UINT16);
+
 	vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_layout,
 	                        0, static_cast<uint32_t>(descriptor_sets.size()), descriptor_sets.data(), 0, nullptr);
+
 	vkCmdDrawIndexed(command, index_count, 1, 0, 0, 0);
 	vkCmdEndRenderPass(command);
 
