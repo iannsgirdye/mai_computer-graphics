@@ -55,6 +55,9 @@ cmake --build build-release --config Release --parallel
 For `msvc-{debug|release}` builds output subdirectory is set to `Debug` or `Release` respectively.
 For other configurations output subdirectory is set to `vulkan-starter-app`.
 
+CMake copies the PNG textures into a `textures` directory beside the executable.
+Keep that directory with the executable when moving the build.
+
 ### Compiling shaders
 
 CMake uses `glslc` from the Vulkan SDK to compile the shaders and embeds the resulting SPIR-V

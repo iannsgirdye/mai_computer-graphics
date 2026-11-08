@@ -3,7 +3,12 @@ include(FetchContent)
 
 project(vulkan-starter-app LANGUAGES C CXX)
 
-add_executable(${PROJECT_NAME} source/main.cpp source/graphics_internal.cpp source/application.cpp)
+add_executable(${PROJECT_NAME}
+	source/main.cpp
+	source/graphics_internal.cpp
+	source/application.cpp
+	source/scene_resources.cpp
+)
 
 if(LINUX)
 	target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
@@ -112,13 +117,13 @@ find_program(LAB_GLSLC NAMES glslc HINTS "$ENV{VULKAN_SDK}/Bin" REQUIRED)
 set(SHADER_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/shaders")
 file(MAKE_DIRECTORY "${SHADER_INCLUDE_DIR}")
 
-foreach(SHADER_FILE IN ITEMS lab2.vert lab2.frag)
+foreach(SHADER_FILE IN ITEMS lab3.vert lab3.frag)
 	set(SHADER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${SHADER_FILE}")
 	set(SHADER_INCLUDE "${SHADER_INCLUDE_DIR}/${SHADER_FILE}.inc")
 	add_custom_command(
 		OUTPUT "${SHADER_INCLUDE}"
 		COMMAND "${LAB_GLSLC}" --target-env=vulkan1.1 -mfmt=c "${SHADER_SOURCE}" -o "${SHADER_INCLUDE}"
-		DEPENDS "${SHADER_SOURCE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lab2_uniforms.glsl"
+		DEPENDS "${SHADER_SOURCE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lab3_uniforms.glsl"
 		COMMENT "Compiling ${SHADER_FILE}"
 		VERBATIM
 	)
@@ -128,3 +133,16 @@ endforeach()
 add_custom_target(shaders DEPENDS ${SHADER_INCLUDES})
 add_dependencies(${PROJECT_NAME} shaders)
 target_include_directories(${PROJECT_NAME} PRIVATE "${SHADER_INCLUDE_DIR}")
+
+set(TEXTURE_FILES
+	"${CMAKE_CURRENT_SOURCE_DIR}/textures/ceramic.png"
+	"${CMAKE_CURRENT_SOURCE_DIR}/textures/wood.png"
+	"${CMAKE_CURRENT_SOURCE_DIR}/textures/grid.png"
+)
+add_custom_target(texture_assets
+	COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${PROJECT_NAME}>/textures"
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different ${TEXTURE_FILES} "$<TARGET_FILE_DIR:${PROJECT_NAME}>/textures"
+	DEPENDS ${TEXTURE_FILES}
+	VERBATIM
+)
+add_dependencies(${PROJECT_NAME} texture_assets)

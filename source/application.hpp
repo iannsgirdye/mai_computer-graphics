@@ -2,9 +2,11 @@
 
 #include "graphics_internal.hpp"
 
+#include <filesystem>
+
 namespace application {
 
-bool initialize();
+bool initialize(const std::filesystem::path& texture_directory);
 void shutdown();
 
 void update(double time);

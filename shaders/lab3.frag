@@ -1,6 +1,13 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "lab2_uniforms.glsl"
+#include "lab3_uniforms.glsl"
+
+layout(set = 1, binding = 1) uniform sampler2D albedo_texture;
+
+layout(push_constant) uniform Sampling {
+    float phase;
+    uint animated;
+} sampling;
 
 struct PointLight {
     vec4 position;
@@ -23,7 +30,7 @@ layout(std430, set = 0, binding = 2) readonly buffer SpotLights {
 
 layout(location = 0) in vec3 world_position;
 layout(location = 1) in vec3 world_normal;
-layout(location = 2) in vec3 vertex_color;
+layout(location = 2) in vec2 uv;
 layout(location = 0) out vec4 fragment_color;
 
 vec3 safeNormalize(vec3 value) {
@@ -41,13 +48,32 @@ vec3 blinnPhong(vec3 normal, vec3 view, vec3 light, vec3 albedo) {
     return albedo * diffuse + model.specular.rgb * specular;
 }
 
+vec3 sampleAlbedo(vec2 coordinates) {
+    if (sampling.animated == 0u) {
+        return texture(albedo_texture, coordinates).rgb;
+    }
+
+    const float tau = 6.283185307;
+    float phase = sampling.phase;
+    vec2 wave = 0.045 * vec2(sin(tau * coordinates.y + phase),
+                            cos(tau * coordinates.x - phase));
+    vec2 drift = 0.085 * vec2(cos(phase), sin(phase));
+
+    vec3 foreground = texture(albedo_texture, coordinates + wave + drift).rgb;
+    vec3 overlay = texture(albedo_texture, coordinates - wave - 0.65 * drift).rgb;
+    float blend = 0.30 + 0.20 * sin(tau * (coordinates.x + coordinates.y) - phase);
+    vec3 modulation = 0.88 + 0.12 * cos(phase + vec3(0.0, 2.1, 4.2));
+
+    return mix(foreground, overlay, blend) * modulation;
+}
+
 void main() {
     vec3 normal = normalize(world_normal);
     vec3 view = scene.camera_position.w == 0.0
         ? safeNormalize(scene.camera_position.xyz - world_position)
         : scene.view_direction.xyz;
 
-    vec3 albedo = model.albedo.rgb * mix(vec3(1.0), vertex_color, model.albedo.w);
+    vec3 albedo = sampleAlbedo(uv);
 
     vec3 color = albedo * scene.ambient.rgb * scene.ambient.w;
 

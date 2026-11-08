@@ -11,6 +11,5 @@ layout(std140, set = 0, binding = 0) uniform Scene {
 layout(std140, set = 1, binding = 0) uniform Model {
     mat4 transform;
     mat4 normal_transform;
-    vec4 albedo;
     vec4 specular;
 } model;
