@@ -1,7 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "lab3_uniforms.glsl"
+#include "lab4_uniforms.glsl"
 
+layout(set = 0, binding = 3) uniform sampler2DShadow sun_shadow_map;
 layout(set = 1, binding = 1) uniform sampler2D albedo_texture;
 
 layout(push_constant) uniform Sampling {
@@ -31,6 +32,7 @@ layout(std430, set = 0, binding = 2) readonly buffer SpotLights {
 layout(location = 0) in vec3 world_position;
 layout(location = 1) in vec3 world_normal;
 layout(location = 2) in vec2 uv;
+layout(location = 3) in vec4 light_clip_position;
 layout(location = 0) out vec4 fragment_color;
 
 vec3 safeNormalize(vec3 value) {
@@ -67,6 +69,30 @@ vec3 sampleAlbedo(vec2 coordinates) {
     return mix(foreground, overlay, blend) * modulation;
 }
 
+float sunVisibility(vec4 clip_position) {
+    if (scene.shadows_enabled == 0u) {
+        return 1.0;
+    }
+
+    vec3 light_ndc = clip_position.xyz / clip_position.w;
+    vec2 shadow_uv = 0.5 * light_ndc.xy + 0.5;
+    if (light_ndc.z <= 0.0 || light_ndc.z >= 1.0
+        || any(lessThan(shadow_uv, vec2(0.0))) || any(greaterThan(shadow_uv, vec2(1.0)))) {
+        return 1.0;
+    }
+
+    // Average depth comparisons over neighboring texels to soften the edge.
+    vec2 texel = 1.0 / vec2(textureSize(sun_shadow_map, 0));
+    float visibility = 0.0;
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            vec2 offset = vec2(x, y) * texel;
+            visibility += texture(sun_shadow_map, vec3(shadow_uv + offset, light_ndc.z));
+        }
+    }
+    return visibility / 9.0;
+}
+
 void main() {
     vec3 normal = normalize(world_normal);
     vec3 view = scene.camera_position.w == 0.0
@@ -78,7 +104,7 @@ void main() {
     vec3 color = albedo * scene.ambient.rgb * scene.ambient.w;
 
     color += blinnPhong(normal, view, -scene.sun_direction.xyz, albedo)
-             * scene.sun_color.rgb * scene.sun_color.w;
+             * scene.sun_color.rgb * scene.sun_color.w * sunVisibility(light_clip_position);
 
     for (uint i = 0; i < scene.light_counts.x; ++i) {
         PointLight point = points.lights[i];

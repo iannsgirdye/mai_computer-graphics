@@ -58,6 +58,8 @@ For other configurations output subdirectory is set to `vulkan-starter-app`.
 CMake copies the PNG textures into a `textures` directory beside the executable.
 Keep that directory with the executable when moving the build.
 
+The application requires a Vulkan 1.3 device with Dynamic Rendering support.
+
 ### Compiling shaders
 
 CMake uses `glslc` from the Vulkan SDK to compile the shaders and embeds the resulting SPIR-V

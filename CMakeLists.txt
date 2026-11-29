@@ -8,6 +8,7 @@ add_executable(${PROJECT_NAME}
 	source/graphics_internal.cpp
 	source/application.cpp
 	source/scene_resources.cpp
+	source/shadow_map.cpp
 )
 
 if(LINUX)
@@ -117,13 +118,13 @@ find_program(LAB_GLSLC NAMES glslc HINTS "$ENV{VULKAN_SDK}/Bin" REQUIRED)
 set(SHADER_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/shaders")
 file(MAKE_DIRECTORY "${SHADER_INCLUDE_DIR}")
 
-foreach(SHADER_FILE IN ITEMS lab3.vert lab3.frag)
+foreach(SHADER_FILE IN ITEMS lab4.vert lab4.frag shadow.vert)
 	set(SHADER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${SHADER_FILE}")
 	set(SHADER_INCLUDE "${SHADER_INCLUDE_DIR}/${SHADER_FILE}.inc")
 	add_custom_command(
 		OUTPUT "${SHADER_INCLUDE}"
-		COMMAND "${LAB_GLSLC}" --target-env=vulkan1.1 -mfmt=c "${SHADER_SOURCE}" -o "${SHADER_INCLUDE}"
-		DEPENDS "${SHADER_SOURCE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lab3_uniforms.glsl"
+		COMMAND "${LAB_GLSLC}" --target-env=vulkan1.3 -mfmt=c "${SHADER_SOURCE}" -o "${SHADER_INCLUDE}"
+		DEPENDS "${SHADER_SOURCE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lab4_uniforms.glsl"
 		COMMENT "Compiling ${SHADER_FILE}"
 		VERBATIM
 	)
@@ -138,6 +139,7 @@ set(TEXTURE_FILES
 	"${CMAKE_CURRENT_SOURCE_DIR}/textures/ceramic.png"
 	"${CMAKE_CURRENT_SOURCE_DIR}/textures/wood.png"
 	"${CMAKE_CURRENT_SOURCE_DIR}/textures/grid.png"
+	"${CMAKE_CURRENT_SOURCE_DIR}/textures/slate.png"
 )
 add_custom_target(texture_assets
 	COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${PROJECT_NAME}>/textures"
