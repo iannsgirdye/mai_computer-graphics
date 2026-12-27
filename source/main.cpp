@@ -18,14 +18,16 @@ namespace {
 constexpr int32_t default_window_width = 1280;
 constexpr int32_t default_window_height = 720;
 
-constexpr char default_window_title[] = "Lab 2 - Camera and Lighting";
+constexpr char default_window_title[] = "Lab 3 - Texture Mapping";
 
 GLFWwindow* glfw_window;
 
 } // namespace
 
-int main() {
+int main(int argc, char* argv[]) {
 	int status = EXIT_SUCCESS;
+	const auto executable = argc > 0 ? std::filesystem::path{argv[0]} : std::filesystem::path{};
+	const auto texture_directory = executable.parent_path() / "textures";
 
 	if (!glfwInit()) {
 		std::cerr << "Failed to initialize GLFW\n";
@@ -68,7 +70,7 @@ int main() {
 		goto err_graphics_init;
 	}
 
-	if (!application::initialize()) {
+	if (!application::initialize(texture_directory)) {
 		std::cerr << "Failed to initialize application\n";
 		status = EXIT_FAILURE;
 		goto err_application_init;
