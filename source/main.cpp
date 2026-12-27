@@ -2,6 +2,7 @@
 #include <climits>
 
 #include <iostream>
+#include <stdexcept>
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -17,7 +18,7 @@ namespace {
 constexpr int32_t default_window_width = 1280;
 constexpr int32_t default_window_height = 720;
 
-constexpr char default_window_title[] = "Vulkan Starter App";
+constexpr char default_window_title[] = "Lab 1 - Parallelepiped";
 
 GLFWwindow* glfw_window;
 
@@ -39,6 +40,7 @@ int main() {
 		status = EXIT_FAILURE;
 		goto err_null_window;
 	}
+	glfwSetWindowSizeLimits(glfw_window, 640, 420, GLFW_DONT_CARE, GLFW_DONT_CARE);
 
 	glfwSetFramebufferSizeCallback(glfw_window, [](GLFWwindow*, int width, int height){
 		if (width == 0 || height == 0) {
@@ -72,19 +74,29 @@ int main() {
 		goto err_application_init;
 	}
 
-	while (!glfwWindowShouldClose(glfw_window)) {
-		const double time = glfwGetTime();
+	try {
+		while (!glfwWindowShouldClose(glfw_window)) {
+			glfwPollEvents();
+			if (glfwGetWindowAttrib(glfw_window, GLFW_ICONIFIED)) {
+				glfwWaitEventsTimeout(0.1);
+				continue;
+			}
 
-		glfwPollEvents();
-		ImGui_ImplGlfw_NewFrame();
+			ImGui_ImplGlfw_NewFrame();
+			ImGui::NewFrame();
+			application::update(glfwGetTime());
+			ImGui::Render();
 
-		ImGui::NewFrame();
-		application::update(time);
-		ImGui::Render();
-
-		graphics::internal::FrameData fd = graphics::internal::prepare();
-		application::render(fd);
-		graphics::internal::submitAndPresent();
+			const graphics::internal::FrameData frame = graphics::internal::prepare();
+			if (frame.command_buffer == VK_NULL_HANDLE || frame.framebuffer == VK_NULL_HANDLE) {
+				throw std::runtime_error("Failed to prepare Vulkan frame");
+			}
+			application::render(frame);
+			graphics::internal::submitAndPresent();
+		}
+	} catch (const std::runtime_error& error) {
+		std::cerr << error.what() << '\n';
+		status = EXIT_FAILURE;
 	}
 
 	application::shutdown();
@@ -99,5 +111,5 @@ err_imgui_init:
 err_null_window:
 	glfwTerminate();
 
-	return 0;
+	return status;
 }
